@@ -7,12 +7,33 @@ parameters:
         title: 'Willkommen auf deinem persönlichen Link-Hub.'
         description: 'Alle Karten werden zentral aus einer Symfony-Konfigurationsdatei geladen.'
 
-    # Geordnete Liste von Gruppen.
-    # Die erste Gruppe, deren email_pattern auf die E-Mail des Benutzers passt, wird verwendet.
-    # Spezifische Muster vor dem Catch-All platzieren.
+    # Geordnete Liste von Gruppen. Ablauf je Aufruf der Startseite:
+    #   1. E-Mail: Die erste Gruppe, deren email_pattern auf die E-Mail passt, wird verwendet.
+    #      Spezifische Muster vor dem Catch-All platzieren.
+    #   2. IP: Innerhalb der Gruppe gewinnt die erste Netzregel unter "networks",
+    #      deren "cidr" die aktuelle Client-IP enthält (IPv4/IPv6, Einzel-IP oder Subnetz).
+    #   3. Default: Passt keine Netzregel, gelten die "links" der Gruppe.
+    #      Ohne "links" bleibt die Seite leer; es wird nicht in die nächste Gruppe gesprungen.
+    # Prüfen: php bin/console app:links:resolve [email] [ip]
     app.landing_links:
 
         - email_pattern: '/@company-a\.com$/i'
+          networks:
+              - name: 'Büro Kunde A'
+                cidr:
+                    - '192.0.2.0/24'        # ganzes Subnetz
+                    - '198.51.100.17'       # Einzel-IP (= /32)
+                    - '2001:db8:a::/48'     # IPv6-Subnetz
+                links:
+                    - text: 'Kunde A – Intranet (intern)'
+                      url: 'https://intranet.company-a.com'
+                      color: 'from-sky-500 to-cyan-500'
+                      image: 'https://www.google.com/s2/favicons?sz=64&domain_url=https://company-a.com'
+                    - text: 'Kunde A – Druckerportal'
+                      url: 'https://print.company-a.com'
+                      color: 'from-slate-500 to-gray-500'
+                      image: 'https://www.google.com/s2/favicons?sz=64&domain_url=https://company-a.com'
+          # Default für Kunde A außerhalb der oben genannten Netze
           links:
               - text: 'Kunde A – Intranet'
                 url: 'https://intranet.company-a.com'

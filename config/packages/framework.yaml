@@ -2,9 +2,19 @@ framework:
     secret: '%env(APP_SECRET)%'
     csrf_protection: true
     http_method_override: false
+    # Reverse-Proxy: nur von diesen Adressen werden X-Forwarded-* Header akzeptiert.
+    # Leer = keinem Proxy vertrauen (Client-IP = REMOTE_ADDR).
+    trusted_proxies: '%env(TRUSTED_PROXIES)%'
+    trusted_headers: ['x-forwarded-for', 'x-forwarded-proto', 'x-forwarded-port', 'x-forwarded-host']
     handle_all_throwables: true
     session:
         cookie_secure: auto
         cookie_samesite: lax
     router:
         utf8: true
+
+when@test:
+    framework:
+        test: true
+        session:
+            storage_factory_id: session.storage.factory.mock_file

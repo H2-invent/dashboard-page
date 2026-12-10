@@ -1,0 +1,16 @@
+{
+  "name": "dashboard-page",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "CSS-Build (Tailwind) für die Landingpage",
+  "scripts": {
+    "build": "tailwindcss -i assets/styles/app.css -o public/build/app.css --minify",
+    "watch": "tailwindcss -i assets/styles/app.css -o public/build/app.css --watch"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.19"
+  }
+}
