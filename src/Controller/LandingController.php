@@ -6,6 +6,7 @@ use App\Security\KeycloakUser;
 use App\Service\LinkResolverService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -20,13 +21,14 @@ class LandingController extends AbstractController
     }
 
     #[Route('/', name: 'app_landing', methods: ['GET'])]
-    public function __invoke(): Response
+    public function __invoke(Request $request): Response
     {
         $user = $this->getUser();
 
         return $this->render('landing/index.html.twig', [
             'header' => $this->landingHeader,
-            'links' => $this->linkResolver->resolveForUser($user),
+            // Client-IP der aktuellen Anfrage; hinter Reverse-Proxy nur korrekt mit TRUSTED_PROXIES.
+            'links' => $this->linkResolver->resolveForUser($user, $request->getClientIp()),
             'user' => $user,
             'personalGreeting' => $this->buildPersonalGreeting($user),
         ]);
