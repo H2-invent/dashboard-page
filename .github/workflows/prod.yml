@@ -6,9 +6,17 @@ on:
       - main
 
 jobs:
+  tests:
+    name: Tests
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
   version:
     runs-on: ubuntu-latest
     name: Generate new Release Version
+    needs:
+      - tests
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:

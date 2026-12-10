@@ -79,11 +79,62 @@ Beispiele:
 
 Falls du aus Kompatibilitätsgründen noch `icon:` statt `image:` verwendest, wird der bisherige Icon-Fallback weiterhin unterstützt.
 
+## Links nach E-Mail und IP-Adresse
+
+Welche Kacheln ein Benutzer sieht, wird bei jedem Aufruf der Startseite in drei Schritten bestimmt:
+
+1. **Login** über Keycloak/OIDC.
+2. **E-Mail:** Die erste Gruppe in `app.landing_links`, deren `email_pattern` (PHP-Regex) passt, wird gewählt.
+3. **IP-Adresse:** Innerhalb dieser Gruppe gewinnt die erste Regel unter `networks`, deren `cidr` die aktuelle Client-IP enthält. Passt keine Regel, gelten die `links` der Gruppe als **Default**.
+
+```yaml
+app.landing_links:
+    - email_pattern: '/@company-a\.com$/i'
+      networks:
+          - name: 'Büro Kunde A'          # optional, nur zur Anzeige/Diagnose
+            cidr:                         # String oder Liste
+                - '192.0.2.0/24'          # Subnetz
+                - '198.51.100.17'         # Einzel-IP (= /32 bzw. /128)
+                - '2001:db8:a::/48'       # IPv6
+            links:
+                - { text: 'Intranet (intern)', url: 'https://intranet.company-a.com', color: 'from-sky-500 to-cyan-500' }
+      links:                              # Default außerhalb der Netze
+          - { text: 'Helpdesk', url: 'https://helpdesk.company-a.com', color: 'from-violet-500 to-fuchsia-500' }
+```
+
+Regeln:
+
+- Reihenfolge zählt: spezifische Netze vor breiten Netzen, spezifische E-Mail-Muster vor dem Catch-All.
+- Fehlt `links` in einer Gruppe und passt kein Netz, bleibt die Seite leer. Es wird **nicht** in die nächste Gruppe weitergesprungen.
+- Gruppen ohne `networks` verhalten sich wie bisher.
+- Ungültige IP-/CIDR-Angaben führen zu einem Fehler beim Aufruf, statt still ignoriert zu werden.
+
+Prüfen und Simulieren:
+
+```bash
+php bin/console app:links:resolve                              # nur Konfiguration prüfen
+php bin/console app:links:resolve max@company-a.com 192.0.2.5  # welche Links bekommt diese Kombination?
+```
+
+### Betrieb hinter einem Reverse-Proxy
+
+Die Client-IP stammt aus `REMOTE_ADDR`. Läuft die App hinter einem Reverse-Proxy oder Ingress, muss dessen Adresse in `TRUSTED_PROXIES` stehen (kommagetrennt, IP oder CIDR, z. B. `10.0.0.0/8` oder `PRIVATE_SUBNETS`). Nur dann wird `X-Forwarded-For` ausgewertet. Ohne diese Einstellung sieht die App die IP des Proxys, und alle Benutzer landen im Default. Einen Proxy nur dann eintragen, wenn er `X-Forwarded-For` selbst setzt bzw. überschreibt, sonst kann ein Client seine IP vortäuschen.
+
+## Tests
+
+```bash
+composer install
+vendor/bin/phpunit
+```
+
+Die Tests decken die Link-Auswahl (E-Mail, IPv4/IPv6, Einzel-IP, Subnetz, Default, ungültige Angaben), den Keycloak-Login (gemockter HTTP-Client), Logout, UserProvider und die Startseite ab. GitHub Actions: `.github/workflows/ci.yml` läuft bei Push und Pull Request. `prod.yml` baut Release und Image nur, wenn die Tests grün sind.
+
 ## Wichtige Umgebungsvariablen
 
 Die Keycloak-Verbindung ist in `.env` vorbelegt und passt zu `docker-compose.yml`:
 
 - `APP_URL`
+- `TRUSTED_PROXIES` (optional, Reverse-Proxy; siehe oben)
 - `KEYCLOAK_SERVER_URL`
 - `KEYCLOAK_PUBLIC_URL`
 - `KEYCLOAK_REALM`

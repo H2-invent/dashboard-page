@@ -10,7 +10,7 @@ WORKDIR /var/www/html
 
 COPY --chown=www-data:www-data . .
 
-RUN composer install --no-interaction --prefer-dist --optimize-autoloader \
+RUN composer install --no-interaction --prefer-dist --optimize-autoloader --no-dev \
     && chown -R www-data:www-data /var/www/html
 
 
