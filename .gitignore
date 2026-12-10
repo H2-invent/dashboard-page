@@ -5,3 +5,5 @@
 /public/build/
 /var/
 /vendor/
+/.phpunit.result.cache
+/config/reference.php
