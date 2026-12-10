@@ -37,14 +37,26 @@ jobs:
           coverage: none
           tools: composer:v2
 
-      - name: Validate composer.json
-        run: composer validate --no-check-lock --no-check-publish
+      - name: Validate composer.json und composer.lock
+        run: composer validate --strict --no-check-publish
 
       - name: Install dependencies
         run: composer install --no-interaction --no-progress --prefer-dist
 
       - name: Audit dependencies
         run: composer audit --no-interaction
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Build CSS (Tailwind)
+        run: |
+          npm ci --no-audit --no-fund
+          npm audit --audit-level=high
+          npm run build
 
       - name: Lint YAML, Twig und Container
         env:

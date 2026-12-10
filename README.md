@@ -11,7 +11,7 @@ Eine kleine Symfony-Anwendung, die nach erfolgreicher Keycloak-Anmeldung eine he
 - **Kleine Website-Logos pro Kachel** über eine Bild-URL in der Konfiguration
 - **Keycloak/OpenID-Connect Login** vor der Startseite
 - **Keycloak-Logout** inklusive Abmeldung aus der Keycloak-Session
-- **Twig + TailwindCSS** für ein modernes, freundliches UI
+- **Twig + TailwindCSS** für ein modernes, freundliches UI (lokal gebaut, kein CDN)
 - **Docker Compose** startet App und Keycloak gemeinsam
 
 ## Schnellstart
@@ -127,7 +127,7 @@ composer install
 vendor/bin/phpunit
 ```
 
-Die Tests decken die Link-Auswahl (E-Mail, IPv4/IPv6, Einzel-IP, Subnetz, Default, ungültige Angaben), den Keycloak-Login (gemockter HTTP-Client), Logout, UserProvider und die Startseite ab. GitHub Actions: `.github/workflows/ci.yml` läuft bei Push und Pull Request. `prod.yml` baut Release und Image nur, wenn die Tests grün sind.
+Für `TailwindBuildTest` vorher `npm run build` ausführen, sonst wird er übersprungen. Die Tests decken die Link-Auswahl (E-Mail, IPv4/IPv6, Einzel-IP, Subnetz, Default, ungültige Angaben), den Keycloak-Login (gemockter HTTP-Client), Logout, UserProvider und die Startseite ab. GitHub Actions: `.github/workflows/ci.yml` läuft bei Push und Pull Request. `prod.yml` baut Release und Image nur, wenn die Tests grün sind.
 
 ## Wichtige Umgebungsvariablen
 
@@ -148,6 +148,18 @@ Sobald Composer-Abhängigkeiten installiert sind, kann die App auch lokal gestar
 
 ```bash
 composer install
+npm ci && npm run build        # CSS nach public/build/app.css
 php bin/console cache:clear
 php -S 127.0.0.1:8000 -t public
 ```
+
+## CSS (Tailwind)
+
+Tailwind 3 wird lokal gebaut, nicht per CDN geladen. Eingabe: `assets/styles/app.css`, Konfiguration: `tailwind.config.js`, Ausgabe: `public/build/app.css` (nicht im Repo, wird im Docker-Build erzeugt).
+
+```bash
+npm run build    # einmalig, minifiziert
+npm run watch    # während der Entwicklung
+```
+
+Tailwind erzeugt nur Klassen, die in `templates/`, `src/` oder `config/packages/app_links.yaml` vorkommen. Neue Kachel-Farben in `app_links.yaml` werden deshalb automatisch übernommen, sobald das Image neu gebaut wird. Ein Test prüft, dass alle Farben aus der Konfiguration im CSS stehen.

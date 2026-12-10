@@ -69,6 +69,17 @@ final class LandingControllerTest extends WebTestCase
         self::assertSelectorTextContains('body', 'Kunde A – Intranet (intern)');
     }
 
+    public function testLayoutUsesLocalCssWithoutCdn(): void
+    {
+        $client = self::createClient();
+        $client->loginUser(new KeycloakUser('max', 'Max', 'max@company-a.com'));
+        $crawler = $client->request('GET', '/');
+
+        self::assertCount(1, $crawler->filter('link[rel="stylesheet"][href="/build/app.css"]'));
+        self::assertStringNotContainsString('cdn.tailwindcss.com', (string) $client->getResponse()->getContent());
+        self::assertCount(0, $crawler->filter('script[src^="http"]'));
+    }
+
     public function testLogoutRedirectsToKeycloakLogout(): void
     {
         $client = self::createClient();

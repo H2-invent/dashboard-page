@@ -3,6 +3,22 @@
 Neueste oben. Format: Kontext, Entscheidung, Folgen. Status: entschieden | vorgeschlagen (wartet auf Andreas) | ersetzt.
 Abweichungen von llm-wiki `entwicklungsvorgaben/` stehen in der Tabelle am Ende.
 
+## 2026-12-10 – D-009: Tailwind lokal bauen statt CDN
+- Status: entschieden (Auftrag Andreas, 2026-12-10; vorher O-5)
+- Kontext: `cdn.tailwindcss.com` (Play-CDN, nicht für Produktion gedacht) wurde zur Laufzeit im Browser geladen und erzeugte das CSS per JavaScript.
+- Entscheidung: Tailwind 3.4 (gleiche Hauptversion wie das CDN) als npm-Dev-Abhängigkeit; `tailwind.config.js` scannt `templates/`, `src/` und `config/packages/app_links.yaml` (Kachel-Farben). Ausgabe `public/build/app.css`, nicht im Repo. Dockerfile mehrstufig: `node:22-alpine` baut das CSS, das PHP-Image übernimmt nur `public/build/`. CI baut das CSS und prüft per Test, dass alle Farben aus `app_links.yaml` enthalten sind.
+- Folgen: Kein Fremd-JavaScript mehr; CSP möglich. Neue Farben in `app_links.yaml` brauchen einen neuen Image-Build (war wegen `COPY .` ohnehin so). Lokal ohne Docker: `npm ci && npm run build`.
+
+## 2026-12-10 – D-008: Actions auf Commit-SHA gepinnt, minimale Rechte in prod.yml
+- Status: entschieden (Auftrag Andreas, 2026-12-10; vorher O-2)
+- Entscheidung: Alle Actions in `ci.yml` und `prod.yml` mit voller Commit-SHA und Versionskommentar, innerhalb der bisherigen Hauptversionen (checkout v4.3.1, semantic-version v5.0.2, release-action v1.21.0, login-action v3.7.0, build-push-action v6.19.2, setup-php 2.40.0, setup-node v4.4.0). `prod.yml`: Default `contents: read`, nur der Release-Job `contents: write`; `persist-credentials: false`; Release explizit auf `github.sha`; keine parallelen Release-Läufe (`concurrency`).
+- Folgen: Updates der Actions bewusst per PR (SHA + Kommentar ändern). Job „docker_image“ heißt jetzt „Build and push Docker image“ (vorher doppelter Name).
+
+## 2026-12-10 – D-007: Lockfiles einchecken
+- Status: entschieden (Auftrag Andreas, 2026-12-10; vorher O-1)
+- Entscheidung: `composer.lock` und `package-lock.json` liegen im Repo. CI prüft `composer validate --strict` (Lock passt zu composer.json) und installiert per `npm ci`.
+- Folgen: Builds sind reproduzierbar; Abhängigkeits-Updates kommen als eigener PR (`composer update`, `npm update`) mit grüner CI.
+
 ## 2026-12-10 – D-006: Tests und CI als Voraussetzung für Releases
 - Status: entschieden (Auftrag Andreas, 2026-12-10)
 - Kontext: Bisher gab es keine Tests; jeder Push auf `main` erzeugte direkt Release und Image.
@@ -43,18 +59,13 @@ Abweichungen von llm-wiki `entwicklungsvorgaben/` stehen in der Tabelle am Ende.
 
 | Nr. | Thema | Vorschlag |
 |---|---|---|
-| O-1 | `composer.lock` einchecken | Ja, laut `entwicklungsvorgaben` Pflicht. Bisher nicht im Repo, Builds sind damit nicht reproduzierbar. |
-| O-2 | Actions in `prod.yml` auf Commit-SHA pinnen | Ja (checkout, semantic-version, release-action, docker/*). In diesem PR nur für die neuen Schritte umgesetzt. |
 | O-3 | Issues im Repo aktivieren | Ja, für den Issue-first-Ablauf aus dem llm-wiki. |
 | O-4 | CODEOWNERS anlegen | Ja, alle Pfade bei Andreas. |
-| O-5 | Tailwind per CDN | Durch gebautes CSS ersetzen (keine Laufzeitabhängigkeit, CSP möglich). |
 
 ## Abweichungen von entwicklungsvorgaben/
 
 | Thema | Vorgabe | Stand / Entscheidung |
 |---|---|---|
-| Lockfile | Lockfiles immer einchecken | noch nicht eingecheckt (O-1) |
-| Actions-Pinning | volle Commit-SHA | `prod.yml` noch mit Tags (O-2) |
 | Issue-first | Issue vor Umsetzung | Issues im Repo deaktiviert; Bezug über llm-wiki to-dos.md (O-3) |
 | CODEOWNERS | Pflicht | fehlt (O-4) |
 | Security-Workflow (CodeQL), Gitleaks | Pflicht | fehlt; als To-do im llm-wiki |

@@ -5,9 +5,9 @@ Gilt für jede KI, die in diesem Repo Code schreibt oder ändert. Grundlage: llm
 ## 1. Zweck und Stack
 
 - Landingpage/Link-Hub nach Keycloak-Login (OIDC, Authorization Code). Kacheln je Benutzer nach E-Mail-Gruppe und Client-IP (CIDR), konfiguriert in `config/packages/app_links.yaml`.
-- PHP ≥ 8.3 (Image: PHP 8.4, `serversideup/php:8.4-fpm-apache`), Symfony 7.4 (Framework, Security, Twig, HttpClient), Tailwind per CDN.
+- PHP ≥ 8.3 (Image: PHP 8.4, `serversideup/php:8.4-fpm-apache`), Symfony 7.4 (Framework, Security, Twig, HttpClient), Tailwind 3 lokal gebaut (npm, Node 22).
 - Kein Datenbank-Layer, kein OAuth-Bundle: Login in `src/Security/KeycloakAuthenticator.php` (eigene Implementierung).
-- Deploy: Push auf `main` → `prod.yml` (Tests → semantische Version + Release → Docker-Image `reg.h2-invent.com/dashboard-page/symfony:<version>` und `:latest`).
+- Deploy: Push auf `main` → `prod.yml` (Tests → semantische Version + Release → Docker-Image (mehrstufig: Node baut CSS, dann PHP-Image) `reg.h2-invent.com/dashboard-page/symfony:<version>` und `:latest`).
 
 ## 2. Aufbau
 
@@ -19,6 +19,7 @@ src/Service/LinkResolverService  Auswahl der Links (E-Mail, IP/CIDR, Default) + 
 src/Command/LinksResolveCommand  app:links:resolve [email] [ip]
 src/Controller/                  Landing (/), Login, Logout, Callback
 templates/                       Twig
+assets/styles/app.css            Tailwind-Eingabe; tailwind.config.js; Ausgabe public/build/ (nicht im Repo)
 tests/                           PHPUnit (Unit + WebTestCase)
 .github/workflows/               ci.yml (Lint/Tests), prod.yml (Release + Image)
 ```
@@ -35,6 +36,7 @@ tests/                           PHPUnit (Unit + WebTestCase)
 
 ```bash
 COMPOSER_ALLOW_SUPERUSER=1 composer install   # als root nötig, sonst fehlt vendor/autoload_runtime.php
+npm ci && npm run build                        # CSS; vor PHPUnit, sonst wird TailwindBuildTest übersprungen
 vendor/bin/phpunit
 APP_ENV=test php bin/console lint:yaml config --parse-tags
 APP_ENV=test php bin/console lint:twig templates
@@ -58,8 +60,10 @@ Vor jedem PR: PHPUnit und alle Lints grün.
 ## 6. Abhängigkeiten und CI
 
 - Jede neue Abhängigkeit im PR begründen. Bevorzugt Symfony-Komponenten 7.4.*.
-- Dev-Abhängigkeiten gehören nicht ins Image (`composer install --no-dev` im Dockerfile).
-- Neue Actions an volle Commit-SHA binden mit Versionskommentar; `permissions: contents: read` als Default; `persist-credentials: false`.
+- Lockfiles `composer.lock` und `package-lock.json` sind eingecheckt und werden mit `composer.json`/`package.json` zusammen geändert; CI prüft das (`composer validate --strict`, `npm ci`).
+- Dev-Abhängigkeiten gehören nicht ins Image (`composer install --no-dev` im Dockerfile; Node nur in der Build-Stufe).
+- Keine Skripte oder Stylesheets von Fremd-Servern (CDN); sie werden mit dem Image ausgeliefert. Bilder/Logos aus `app_links.yaml` sind davon ausgenommen.
+- Alle Actions an volle Commit-SHA binden mit Versionskommentar (auch bei Updates); `permissions: contents: read` als Default; `persist-credentials: false`.
 - Prüfungen nie abschalten oder abschwächen, um CI grün zu bekommen; Ursache beheben.
 - Änderungen an `.github/`, `AGENTS.md`, `DECISIONS.md` und `src/Security/` nur mit ausdrücklicher Freigabe von Andreas.
 
